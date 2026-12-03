@@ -16,6 +16,14 @@ provenance in the step 5 report instead.
 
 This skill checks text. To test a diagnosis or root cause, use `differential-diagnosis`.
 
+## Rules
+
+**Overrides**
+- Step 3's checker model replaces `CLAUDE.md`'s capability floor (in *Evidence and
+  sourcing*) and its verification exception (in *Subagents*). The checker runs on Sonnet
+  at high effort whatever model wrote the text, because in trials it caught as much as
+  Opus under the same brief, at lower cost.
+
 ## 1. Stage the text
 
 Stage each text verbatim as `<scratchpad>/fc/text-N.md`. Copy it with a shell command when
@@ -50,6 +58,12 @@ LIMITS: read-only except for notes.
 - Out of bounds: repo edits, commits, pushes, posts, messages, and any API write (POST,
   PUT, PATCH, DELETE).
 
+TOOL USE
+- Each turn re-reads the whole context, so cost grows with the number of turns and with
+  the size of each result.
+- Keep each result small: grep -n with -A/-B, sed -n line ranges, head. Read a whole file
+  only when a claim needs most of it.
+
 CONTEXT
 - Scratchpad: <scratchpad>
 - Repo / branch / HEAD: <…, or "none">
@@ -74,6 +88,11 @@ of the document. Also:
   fact.
 - For a text that reports status against a ticket or plan, list the ticket's actions and
   acceptance criteria it never mentions.
+- Before calling an absence claim verified ("never", "only", "not observed", "no X
+  exists"), or writing a correction that makes one, search the record for a
+  counter-example: read the source's whole record of those events, not only the lines
+  that match the claim. When a script or query is the receipt, read its filters and
+  confirm a counter-example would have passed them.
 
 Save the command and output of each live API call or web fetch behind a finding in
 <scratchpad>/fc/notes/. Never write a secret value (password, key, token) to notes or the
@@ -96,8 +115,8 @@ Done when: no `<…>` slot remains, and each slot with nothing to give reads "no
 
 ## 3. Dispatch
 
-Run one fresh general-purpose subagent on Opus, or on a stronger model if one wrote the
-text. Its whole brief is the filled brief from step 2.
+Run one fresh general-purpose subagent with `model: sonnet` and `effort: high`. Its whole
+brief is the filled brief from step 2.
 
 Done when the report has all four sections, and:
 - every wrong or partly right claim has a source and replacement wording;
